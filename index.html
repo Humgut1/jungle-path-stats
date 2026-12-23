@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정글 동선 통계 (시제품)</title>
+<meta name="description" content="상위권 솔로 랭크 정글러가 초반 15분 동안 어디에 있었는지 모아 본 통계">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23257de0'/><path d='M3 13L7 8l2 2 4-6' stroke='white' stroke-width='2' fill='none'/></svg>">
+<style>
+:root{color-scheme:light;--page:#f6f6f4;--card:#fff;--ink:#191919;--ink2:#5f5f5f;--line:#e3e3e0;--track:#efefec;--bar:#257de0;
+--h0:#cce3fd;--h1:#b6d5f8;--h2:#84b9f3;--h3:#519ced;--h4:#338ced;--h5:#1b64be;--h6:#0e3d7e;
+--t0:#191919;--t1:#191919;--t2:#191919;--t3:#191919;--t4:#111;--t5:#fff;--t6:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111;--card:#191919;--ink:#efefef;--ink2:#a6a6a6;--line:#333;--track:#2a2a2a;--bar:#338ced;
+--h0:#0e2a52;--h1:#0e3d7e;--h2:#1757ac;--h3:#338ced;--h4:#6aabf1;--h5:#9dc8f7;--h6:#cce3fd;
+--t0:#efefef;--t1:#efefef;--t2:#fff;--t3:#111;--t4:#111;--t5:#111;--t6:#111}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.6 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main,header,footer{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding-top:32px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{font-size:30px;line-height:1.25;margin:0 0 8px}h2{font-size:21px;margin:0 0 4px}h3{font-size:15px;margin:0 0 10px}
+p{margin:0 0 12px}.sub{color:var(--ink2);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin:20px 0}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;margin:14px 0 18px}
+.controls label{font-size:14px;color:var(--ink2);display:block}
+.time{flex:1 1 300px}.time output{color:var(--ink);font-weight:600}.time input{width:100%;accent-color:var(--bar);height:32px;margin:0;display:block}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px}
+.cols.even{grid-template-columns:1fr 1fr;margin-top:22px}
+.cols.three{grid-template-columns:repeat(3,1fr)}
+#map{width:100%;display:block;border-radius:8px}
+#map .cell{cursor:default}#map text{pointer-events:none;text-anchor:middle;font-weight:600}
+#map .edge{stroke:var(--card);stroke-width:55;stroke-linecap:round;pointer-events:none}#map .hot{stroke:var(--ink);stroke-width:80}
+.legend{display:flex;margin-top:10px;font-size:12px;color:var(--ink2);gap:2px}.legend div{flex:1;text-align:center}.legend i{display:block;height:10px;border-radius:2px;margin-bottom:3px}
+.row{display:grid;grid-template-columns:var(--w,112px) 1fr 74px;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.row .track{height:14px;background:var(--track);border-radius:0 4px 4px 0}.row .fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:1px}
+.row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wide .row{grid-template-columns:1fr 74px}.wide .row .track{grid-column:1/3;grid-row:2}.wide .row{gap:3px 10px;padding:6px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.tile{border:1px solid var(--line);border-radius:10px;padding:14px}.tile strong{display:block;font-size:28px;line-height:1.2}
+details{margin-top:16px;font-size:14px}summary{cursor:pointer;min-height:32px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}td+td,th+th{text-align:right}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);border-radius:8px;padding:7px 11px;font-size:13px;line-height:1.45;display:none;z-index:9;max-width:240px}
+li{margin-bottom:6px}ul{padding-left:20px;margin:0}
+footer{font-size:13px;color:var(--ink2);padding-bottom:40px}
+@media(max-width:760px){.cols,.cols.even,.cols.three{grid-template-columns:minmax(0,1fr)}section{padding:16px}main,header,footer{padding-left:12px;padding-right:12px}h1{font-size:25px}.tiles{grid-template-columns:1fr}.tile strong{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="top"><h1 data-t="title"></h1><button id="lang"></button></div><p data-t="lead"></p><p class="sub" id="scope"></p></header>
+<main>
+<section>
+  <h2 data-t="mapH"></h2><p class="sub" data-t="mapP"></p>
+  <div class="controls">
+    <div><label for="champ" data-t="champ"></label><select id="champ"></select></div>
+    <div class="time"><label for="time"><span data-t="time"></span> <output id="when" for="time"></output></label><input id="time" type="range" min="0" step="1" value="2"></div>
+  </div>
+  <div class="cols"><div><svg id="map" role="img"></svg><div class="legend" id="legend"></div></div>
+  <div><h3 id="topH"></h3><div id="top"></div><p class="sub" id="n" style="margin-top:12px"></p></div></div>
+  <details><summary data-t="table"></summary><table id="tbl"></table></details>
+</section>
+<section><h2 data-t="fcH"></h2><p class="sub" id="fcP"></p><div class="tiles" id="tiles"></div>
+  <div class="cols even"><div class="wide"><h3 data-t="f3"></h3><div id="f3"></div></div><div class="wide"><h3 data-t="f6"></h3><div id="f6"></div></div></div>
+  <div class="cols even"><div><h3 id="n3H"></h3><div id="n3"></div></div><div><h3 id="n6H"></h3><div id="n6"></div></div></div>
+  <p class="sub" data-t="fcN" style="margin-top:14px"></p>
+</section>
+<section><h2 data-t="laneH"></h2><p class="sub" data-t="laneP"></p><div class="cols three" id="lanes"></div><p class="sub" data-t="laneN" style="margin-top:14px"></p></section>
+<section><h2 data-t="howH"></h2><ul id="how"></ul></section>
+</main>
+<footer><p data-t="proto"></p><p lang="en">Jungle Path Stats isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
+<div id="tip"></div>
+<script>
+const $=s=>document.querySelector(s), NS="http://www.w3.org/2000/svg";
+const T={ko:{
+ title:"정글 동선 통계",lead:"솔로 랭크 상위권(대부분 마스터 이상) 정글러는 초반 15분 동안 어디에 있을까? 여러 판을 모아 본 숫자입니다.",
+ scope:d=>`시제품 · 한국 서버 · 패치 ${d.patch} · ${d.games}판, 정글러 ${d.teams.toLocaleString()}명분 · ${d.from} ~ ${d.to}`,
+ mapH:"시간대별 정글러 위치",mapP:"내 팀이 항상 왼쪽 아래에 오도록 돌린 지도입니다. 색은 그 시간 동안 머문 비율이고, 아래 색 띠에서 뜻을 볼 수 있습니다. 예를 들어 ‘바위게 13%’는 그 시간의 13%를 거기서 보냈다는 뜻입니다.",
+ champ:"챔피언",all:"전체",time:"게임 시간",topH:"가장 오래 머문 곳",table:"31곳 모두 표로 보기",area:"지역",share:"비율",
+ n:(n)=>`정글러 ${n.toLocaleString()}명분. 살아 있던 시간만 셌습니다.`,few:" 판 수가 적어 1~2%p 차이는 우연일 수 있습니다.",
+ fcH:"첫 정글 도는 길",fcP:f=>`${f.games}판, ${f.teams}팀만 본 작은 표본입니다. 큰 흐름만 참고하세요.`,
+ tiles:["레드 쪽에서 시작","다른 행동 없이 6캠프를 다 먹음","6캠프를 다 먹은 시각(가운데값)"],teams:"팀",
+ f3:"처음 먹은 세 캠프의 순서",f6:"6캠프를 다 먹은 팀의 순서",n3H:n=>`3캠프 뒤 첫 행동 (${n}팀)`,n6H:n=>`6캠프 뒤 첫 행동 (${n}팀)`,other:"그 밖의 순서",
+ act:{"바위게":"바위게","집":"집","갱":"라인에 들름","카정":"적 정글","4분까지 다른 행동 없음":"4분까지 없음"},
+ fcN:"‘라인에 들름’은 적 라이너 가까이 간 것을 어림해 센 값이라 모두 갱은 아닙니다. 예를 들어 지나가다 들른 것도 들어갑니다.",
+ laneH:"라인 상태와 정글러 위치",laneP:"3분부터 15분까지, 라인이 당겨졌을 때와 밀렸을 때 정글러가 그 라인 근처에 있던 시간의 비율입니다.",
+ lanes:{top:"탑",mid:"미드",bot:"봇"},st:["당겨진 라인","중간","밀린 라인"],
+ laneN:"상태에 따른 차이는 1%p 안팎으로 작습니다. 라인 상태는 미니언 위치로 어림한 값이고, 이 숫자만으로 라인 상태가 정글러를 움직였다고 말할 수는 없습니다.",
+ howH:"어떻게 모았나",how:["끝난 솔로 랭크 판의 라이엇 API 기록과 리플레이·관전 자료에서 5초마다 위치를 읽어 합쳤습니다.","한 선수가 15분 전에 10번 넘게 죽은 판 등 비정상으로 보이는 판은 뺐습니다.",`챔피언은 40팀, 서로 다른 계정 15개 이상 모였을 때만 보여 줍니다.`,"닉네임, 사람별 순위나 점수는 없습니다. 이 페이지에는 모아 낸 숫자만 들어 있습니다.","지역 경계는 우리가 나눈 것으로 게임의 공식 구분이 아닙니다."],
+ proto:"시제품입니다. 실시간 자료가 아니며, 이 페이지는 라이엇 API를 부르지 않습니다."},
+en:{
+ title:"Jungle Path Stats",lead:"Where do high-elo (mostly Master and above) solo queue junglers spend the first 15 minutes? Aggregated over many games.",
+ scope:d=>`Prototype · KR server · Patch ${d.patch} · ${d.games} games, ${d.teams.toLocaleString()} jungler samples · ${d.from} to ${d.to}`,
+ mapH:"Jungler position over time",mapP:"The map is rotated so your own team is always bottom-left. Color shows the share of time spent in each area; see the key below the map.",
+ champ:"Champion",all:"All",time:"Game time",topH:"Most time spent in",table:"Show all 31 areas as a table",area:"Area",share:"Share",
+ n:n=>`${n.toLocaleString()} jungler samples. Only time alive is counted.`,few:" With this few games, gaps of 1–2 points may be chance.",
+ fcH:"First clear",fcP:f=>`A small sample of ${f.games} games (${f.teams} teams). Read it for the broad pattern only.`,
+ tiles:["Started on the red-buff side","Took all 6 camps before anything else","Median time all 6 camps were done"],teams:"teams",
+ f3:"Order of the first three camps",f6:"Order among full clears",n3H:n=>`First action after 3 camps (${n} teams)`,n6H:n=>`First action after 6 camps (${n} teams)`,other:"Other orders",
+ act:{"바위게":"Scuttle crab","집":"Recall","갱":"Lane visit","카정":"Enemy jungle","4분까지 다른 행동 없음":"None by 4:00"},
+ fcN:"“Lane visit” is an estimate: the jungler came close to an enemy laner. Not every visit is a gank; for example, walking past also counts.",
+ laneH:"Lane state and jungler position",laneP:"From 3:00 to 15:00: share of time the jungler was near a lane, by whether that lane was pulled or pushed.",
+ lanes:{top:"Top",mid:"Mid",bot:"Bot"},st:["Pulled","Middle","Pushed"],
+ laneN:"Differences are small (about 1 point). Lane state is estimated from minion positions, and these numbers do not show that lane state caused the jungler to move.",
+ howH:"How this was made",how:["Positions were read every 5 seconds from Riot API records and replay/spectator data of finished solo queue games, then pooled.","Games that looked abnormal were left out, such as those where one player died more than 10 times before 15:00.","A champion is shown only with at least 40 teams and 15 different accounts.","No player names, rankings or scores. This page contains aggregated numbers only.","Area borders are our own, not official game areas."],
+ proto:"This is a prototype. It is not live data, and this page makes no Riot API calls."}};
+const CH={LeeSin:["리 신","Lee Sin"],Qiyana:["키아나","Qiyana"],Nidalee:["니달리","Nidalee"],JarvanIV:["자르반 4세","Jarvan IV"],Kindred:["킨드레드","Kindred"],Talon:["탈론","Talon"],Vi:["바이","Vi"],Viego:["비에고","Viego"],Naafiri:["나피리","Naafiri"]};
+const EN={"본진":"Base","블루":"Blue","두꺼비":"Gromp","늑대":"Wolves","칼날부리":"Raptors","레드":"Red","돌거북":"Krugs","탑 라인":"Top lane","미드 라인":"Mid lane","봇 라인":"Bot lane","탑 가운데":"Top center","미드 가운데":"Mid center","봇 가운데":"Bot center","미드 위 강":"Upper mid river","미드 아래 강":"Lower mid river","바론":"Baron","용":"Dragon","위 바위게":"Top scuttle","아래 바위게":"Bot scuttle","탑 쪽 강 입구":"Top river mouth","봇 쪽 강 입구":"Bot river mouth"};
+const SHORT={"탑 쪽 강 입구":"강 입구","봇 쪽 강 입구":"강 입구","미드 위 강":"위 강","미드 아래 강":"아래 강","위 바위게":"바위게","아래 바위게":"바위게","탑 가운데":"탑","봇 가운데":"봇","미드 가운데":"미드"};
+const SHORTEN={"탑 쪽 강 입구":"River","봇 쪽 강 입구":"River","미드 위 강":"River","미드 아래 강":"River","위 바위게":"Scuttle","아래 바위게":"Scuttle","탑 가운데":"Top","봇 가운데":"Bot","미드 가운데":"Mid"};
+const CUT=[.01,.02,.04,.06,.09,.13], bin=v=>CUT.filter(c=>v>=c).length, pct=(v,d=1)=>(v*100).toFixed(d)+"%", mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+let D,L=new URLSearchParams(location.search).get("lang")==="en"?"en":"ko",cells=[],hot=-1;
+const base=n=>n.replace(/^(우리|적) /,"");
+const rn=n=>L==="ko"?n:(n.startsWith("우리 ")?"Own ":n.startsWith("적 ")?"Enemy ":"")+(n.startsWith("우리 ")||n.startsWith("적 ")?EN[base(n)].replace(/^(Base|Blue|Red|Gromp|Wolves|Raptors|Krugs|Top|Mid|Bot)/,m=>m.toLowerCase()):EN[n]);
+const sn=n=>L==="ko"?(SHORT[n]||base(n)):(SHORTEN[n]||EN[base(n)]);
+const seq=s=>s.split(" → ").map(x=>L==="ko"?x:EN[x]).join(" → ");
+function bar(name,v,max,txt){return `<div class="row"><span>${name}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><b>${txt}</b></div>`}
+function wide(name,v,max,txt){return `<div class="row"><span>${name}</span><b>${txt}</b><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div></div>`}
+// 기준점마다 "이 점이 가장 가까운 땅"을 네모에서 잘라 낸다
+function build(){
+ const [W,H]=D.map,P=D.points,O=D.owner,svg=$("#map");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ const gc=document.createElementNS(NS,"g"),ge=document.createElementNS(NS,"g"),gt=document.createElementNS(NS,"g");svg.replaceChildren(gc,ge,gt);
+ cells=D.regions.map(()=>[]);
+ P.forEach((p,i)=>{let poly=[[0,0,-1],[W,0,-1],[W,H,-1],[0,H,-1]];
+  P.forEach((q,j)=>{if(i===j)return;const nx=q[0]-p[0],ny=q[1]-p[1],c=(q[0]**2+q[1]**2-p[0]**2-p[1]**2)/2,f=a=>a[0]*nx+a[1]*ny-c,out=[];
+   poly.forEach((a,k)=>{const b=poly[(k+1)%poly.length],fa=f(a),fb=f(b),x=()=>{const t=fa/(fa-fb);return[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]};
+    if(fa<=0){out.push(a);if(fb>0)out.push([...x(),j])}else if(fb<=0)out.push([...x(),a[2]])});poly=out});
+  const e=document.createElementNS(NS,"polygon");e.setAttribute("points",poly.map(a=>a[0]+","+(H-a[1])).join(" "));e.classList.add("cell");e.dataset.r=O[i];e.setAttribute("stroke-width",12);gc.append(e);cells[O[i]].push(e);
+  poly.forEach((a,k)=>{if(a[2]<0||O[a[2]]===O[i])return;const b=poly[(k+1)%poly.length],l=document.createElementNS(NS,"line");l.setAttribute("x1",a[0]);l.setAttribute("y1",H-a[1]);l.setAttribute("x2",b[0]);l.setAttribute("y2",H-b[1]);l.classList.add("edge");l.dataset.r=O[i];ge.append(l)})});
+ // 이름표는 지역 안에서 경계와 가장 먼 곳에 둔다
+ const spot=D.regions.map(()=>[0,0]),best=D.regions.map(()=>-1e9);
+ for(let x=700;x<W-600;x+=100)for(let y=400;y<H-400;y+=100){const d=D.regions.map(()=>1e9);P.forEach((p,i)=>{d[O[i]]=Math.min(d[O[i]],Math.hypot(p[0]-x,(p[1]-y)*1.3))});
+  const o=d.map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]),r=o[0][1],q=Math.min(o[1][0]-o[0][0],1500)-o[0][0]*.2;if(q>best[r]){best[r]=q;spot[r]=[x,y]}}
+ D.regions.forEach((n,r)=>{const m=spot[r],g=document.createElementNS(NS,"g");g.innerHTML='<text></text><text></text>';const y=H-m[1];[...g.children].forEach((t,k)=>{t.setAttribute("x",m[0]);t.setAttribute("y",y+(k?430:-10));t.setAttribute("font-size",k?400:380)});gt.append(g);cells[r].label=g.children});
+ const tip=$("#tip"),off=()=>{tip.style.display="none";ge.querySelectorAll(".hot").forEach(l=>l.classList.remove("hot"));hot=-1};
+ svg.addEventListener("pointermove",ev=>{const r=ev.target.dataset?.r;if(r==null){off();return}
+  if(+r!==hot){off();hot=+r;ge.querySelectorAll(`[data-r="${r}"]`).forEach(l=>{l.classList.add("hot");ge.append(l)})}
+  tip.textContent=rn(D.regions[r])+" "+pct(cur()[r]);tip.style.display="block";const w=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(innerWidth-w-8,ev.clientX+14))+"px";tip.style.top=(ev.clientY-44)+"px"});
+ svg.addEventListener("pointerleave",off)}
+const cur=()=>D.pos[$("#champ").value].share[+$("#time").value];
+function draw(){const t=T[L],s=cur(),k=$("#champ").value,b=+$("#time").value;
+ $("#when").textContent=`${mmss(D.edges[b])} – ${mmss(D.edges[b+1])}`;$("#time").setAttribute("aria-valuetext",$("#when").textContent);
+ s.forEach((v,r)=>{const h=bin(v);cells[r].forEach(e=>{e.style.fill=e.style.stroke=`var(--h${h})`});const[a,c]=cells[r].label;a.textContent=sn(D.regions[r]);c.textContent=v>=.03?pct(v,0):"";[a,c].forEach(x=>x.style.fill=`var(--t${h})`)});
+ const o=s.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+ $("#topH").textContent=t.topH;$("#top").innerHTML=o.slice(0,10).map(([v,i])=>bar(rn(D.regions[i]),v,Math.max(.15,o[0][0]),pct(v))).join("");
+ const n=D.pos[k].teams;$("#n").textContent=t.n(n)+(k==="all"?"":t.few);
+ $("#tbl").innerHTML=`<tr><th>${t.area}</th><th>${t.share}</th></tr>`+o.map(([v,i])=>`<tr><td>${rn(D.regions[i])}</td><td>${pct(v)}</td></tr>`).join("");
+ $("#map").setAttribute("aria-label",`${t.mapH}, ${$("#when").textContent}: `+o.slice(0,3).map(([v,i])=>rn(D.regions[i])+" "+pct(v)).join(", "))}
+function text(){const t=T[L],f=D.first;document.documentElement.lang=L;document.title=t.title+(L==="ko"?" (시제품)":" (prototype)");$("#lang").textContent=L==="ko"?"English":"한국어";
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);$("#scope").textContent=t.scope(D);
+ const v=$("#champ").value||"all";$("#champ").innerHTML=Object.keys(D.pos).map(k=>`<option value="${k}">${k==="all"?t.all:CH[k][L==="ko"?0:1]} (${D.pos[k].teams.toLocaleString()})</option>`).join("");$("#champ").value=v;
+ $("#legend").innerHTML=["<1","1–2","2–4","4–6","6–9","9–13","13+"].map((x,i)=>`<div><i style="background:var(--h${i})"></i>${x}%</div>`).join("");
+ $("#fcP").textContent=t.fcP(f);const red=Object.fromEntries(f.start)["레드"];
+ $("#tiles").innerHTML=[[pct(red/f.teams,0),`${red}/${f.teams} ${t.teams}`],[pct(f.full_n/f.teams,0),`${f.full_n}/${f.teams} ${t.teams}`],[mmss(f.full_median),`${f.full_n} ${t.teams}`]].map((x,i)=>`<div class="tile"><strong>${x[0]}</strong>${t.tiles[i]}<div class="sub">${x[1]}</div></div>`).join("");
+ const list=(id,a,tot)=>{const top=a.slice(0,4),rest=tot-top.reduce((q,x)=>q+x[1],0),m=Math.max(rest,top[0][1]);$(id).innerHTML=top.map(x=>wide(seq(x[0]),x[1],m,x[1]+" "+t.teams)).join("")+(rest?wide(t.other,rest,m,rest+" "+t.teams):"")};
+ list("#f3",f.first3,f.first3.reduce((q,x)=>q+x[1],0));list("#f6",f.order6,f.full_n);
+ for(const k of["3","6"]){const a=f.next.filter(x=>x[0]===k),n=a.reduce((q,x)=>q+x[2],0);$(`#n${k}H`).textContent=t[`n${k}H`](n);$(`#n${k}`).innerHTML=a.map(x=>bar(t.act[x[1]],x[2],n,x[2]+" "+t.teams)).join("")}
+ $("#lanes").innerHTML=Object.entries(D.lane).map(([l,v])=>`<div style="--w:88px"><h3>${t.lanes[l]}</h3>${v.share.map((s,i)=>bar(t.st[i],s,.2,pct(s))).join("")}</div>`).join("");
+ $("#how").innerHTML=t.how.map(x=>`<li>${x}</li>`).join("");draw()}
+fetch("data.json").then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{D=d;$("#time").max=D.edges.length-2;build();text();
+ $("#champ").onchange=$("#time").oninput=draw;$("#lang").onclick=()=>{L=L==="ko"?"en":"ko";history.replaceState(null,"",L==="en"?"?lang=en":location.pathname);text()}
+}).catch(e=>{$("#scope").textContent="자료를 불러오지 못했습니다. 새로고침해 주세요. / Could not load the data. Please reload.";console.error(e)});
+</script>
+</body>
+</html>
